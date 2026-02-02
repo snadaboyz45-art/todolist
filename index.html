@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Todo App</title>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+    }
+    .box {
+        width: 500px;
+        min-height: 300px;
+        margin: 50px auto;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 1px 11px 22px #ccc;
+    }
+    #todo_list {
+        list-style: none;
+        padding: 0;
+    }
+    #todo_list li {
+        margin: 10px 0;
+    }
+    .done {
+        text-decoration: line-through;
+        color: gray;
+    }
+    button {
+        margin-left: 5px;
+        cursor: pointer;
+    }
+</style>
+</head>
+<body>
+<center>
+<div class="box">
+    <label>Todo:</label>
+    <input id="todo_input" placeholder="Enter your todo" type="text">
+    <input type="button" value="Add" id="btn_add">
+    <hr>
+    <ul id="todo_list"></ul>
+</div>
+</center>
+<script>
+    // 1️⃣ Variables
+    let todos = []; //stores all tasks
+    let editId = null;  //Store id tasks that edit
+
+    const todoInput = document.getElementById("todo_input");    //Catch input box
+    const btnAdd = document.getElementById("btn_add");
+    const todoList = document.getElementById("todo_list");
+
+    // 2️⃣ Render todos on screen
+    function renderTodos() {
+        todoList.innerHTML = "";   //delete old list before show new list
+        todos.forEach((item, index) => {  //loop todo for each
+            todoList.innerHTML += `
+                <li>
+                    <strong>${index + 1}.</strong>
+                    <span>${item.task}</span>    
+                    <button onclick="toggleDone(${item.id})">✅</button>
+                    <button onclick="startEdit(${item.id})">📝</button>
+                    <button onclick="deleteTask(${item.id})">❎</button>
+                </li>
+            `;
+        });
+    }
+
+    // 3️⃣ Add or Update todo
+    btnAdd.onclick = function() {
+        const text = todoInput.value.trim();   // get text
+        if (!text) {  // if empty
+            Swal.fire("Empty!", "Please enter a task.", "warning");
+            return;
+        }
+
+        // Update
+        if (editId !== null) {   // editing an existing task
+            const task = todos.find(t => t.id === editId);            //finds the task object in the list that has this id
+            if (!task) return;  //means the task was not found in the list.
+     //Check for duplicate task text
+            if (todos.some(t => t.task === text && t.id !== editId)) {     //.some() → checks if any task in the list has the same text as what we typed excluding the one we are editing.
+                Swal.fire("Duplicate!", "Task already exists.", "warning");   //shows a popup.
+                return;
+            }
+
+            task.task = text;  //no duplicates
+            editId = null;
+            btnAdd.value = "Add";  //change edit to add
+        } 
+        // Add new
+        else {
+            if (todos.some(t => t.task === text)) {
+                Swal.fire("Duplicate!", "Task already exists.", "warning");
+                return;
+            }
+
+            todos.push({       //.push() → adds a new task object to the todos array.
+                id: Date.now(),
+                task: text,
+                isDone: false
+            });
+        }
+
+        todoInput.value = "";    //Clear the input box
+        todoInput.focus();  //You don’t need to click the box to type a new task.
+        renderTodos();      //This function refreshes the list of tasks so it shows the new task you added or the task you just edited.
+    };
+
+    // 4️⃣ Enter key support
+    todoInput.addEventListener("keypress", e => {
+        if (e.key === "Enter") btnAdd.click();    //e only enter or clixk allow
+    });
+
+    // 5️⃣ Start edit
+    function startEdit(id) {
+        const task = todos.find(t => t.id === id);
+        if (!task) return;   //if the task doesn’t exist, stop the function.
+        todoInput.value = task.task;  //Put the task’s text into the input box so you can edit it.
+        todoInput.focus();  //Put the task’s text into the input box so you can edit it.
+        editId = id;
+        btnAdd.value = "Edit";
+    }
+
+    // 6️⃣ Delete task
+    function deleteTask(id) {  
+        Swal.fire({
+            title: "Delete this task?",
+            icon: "warning",
+            showCancelButton: true  //adds Cancel button
+        }).then(res => {    //after user clicks OK or Cancel, run this code.
+            if (res.isConfirmed) {    //check if user clicked OK.
+                todos = todos.filter(t => t.id !== id);  //remove the task from todos
+                renderTodos(); //refresh
+            }
+        });
+    }
+
+    // 7️⃣ Toggle done
+    function toggleDone(id) {
+        const task = todos.find(t => t.id === id);
+        if (!task) return;
+
+        task.isDone = !task.isDone;     //f it was not done → mark it done
+        renderTodos();
+    }
+
+    // 8️⃣ Initial render
+    renderTodos();
+</script>
+</body>
+</html>
